@@ -154,7 +154,7 @@ Status: **fixed here** (`code_repairs.py`, applied by the ASB loader).
 - Original files, cached activations and saved results are unchanged. Existing
   caches can still be reused; this repair does not regenerate old summaries.
 
-## 10. hop_stride grades reference sentences instead of answer entities (P01)
+## 10. hop_stride and hop_jump grade sentences instead of answer entities (P01)
 
 Status: **fixed here** (`code_repairs.py`, applied by the ASB loader).
 
@@ -169,6 +169,10 @@ Status: **fixed here** (`code_repairs.py`, applied by the ASB loader).
 - Both pinned source hashes are checked. Tests cover Hop A/B, CoT and no-CoT,
   the saved Cam paraphrase, incorrect entities and unchanged original files.
   This changes the grading criterion for future runs; saved results are untouched.
+- The same two target-only replacements apply to `hop_jump`. Its alternate
+  evaluator has its own source hash and dataset path; the loader preserves that
+  file instead of copying stride's evaluator. Jump's aligned name/city inputs,
+  shared seed and positional zipping remain unchanged.
 
 ## 11. diffuse_owl sends yes/no text to its answer-letter locator
 

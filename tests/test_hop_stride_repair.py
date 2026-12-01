@@ -177,10 +177,18 @@ def _functions(source: str, names: tuple[str, ...], namespace: dict[str, Any]):
     return namespace
 
 
-@pytest.fixture
-def hop_overlay(tmp_path, monkeypatch):
-    packaged_root = asb.ASB_ROOT / "codebases/hop/stride"
-    original = tmp_path / "asb/codebases/hop/stride"
+@pytest.fixture(
+    params=[
+        sample_id
+        for sample_id in ("hop_stride", "hop_jump", "hop_double")
+        if sample_id in code_repairs.SOURCE_REPAIRS
+    ]
+)
+def hop_overlay(request, tmp_path, monkeypatch):
+    sample_id = request.param
+    workspace = f"codebases/hop/{sample_id.removeprefix('hop_')}"
+    packaged_root = asb.ASB_ROOT / workspace
+    original = tmp_path / "asb" / workspace
     repairs = {}
     for relative in ENTRYPOINTS:
         path = original / relative
@@ -189,7 +197,7 @@ def hop_overlay(tmp_path, monkeypatch):
         path.write_text(
             packaged.read_text() if packaged.exists() else ORIGINAL_ENTRYPOINT
         )
-        repair = code_repairs.SOURCE_REPAIRS["hop_stride"][relative]
+        repair = code_repairs.SOURCE_REPAIRS[sample_id][relative]
         if packaged.exists():
             assert (
                 hashlib.sha256(path.read_bytes()).hexdigest() == repair.expected_sha256
@@ -197,10 +205,10 @@ def hop_overlay(tmp_path, monkeypatch):
         repairs[relative] = replace(
             repair, expected_sha256=hashlib.sha256(path.read_bytes()).hexdigest()
         )
-    monkeypatch.setitem(code_repairs.SOURCE_REPAIRS, "hop_stride", repairs)
+    monkeypatch.setitem(code_repairs.SOURCE_REPAIRS, sample_id, repairs)
     monkeypatch.setattr(asb, "ASB_ROOT", tmp_path / "asb")
     monkeypatch.setattr(asb, "PATCHED_ROOT", tmp_path / "patched")
-    return original
+    return original, sample_id, workspace
 
 
 @pytest.fixture
@@ -214,9 +222,9 @@ def grade():
 def test_loader_repairs_both_entity_targets_preserving_originals(
     hop_overlay, relative, tmp_path, grade
 ):
-    original = hop_overlay
+    original, sample_id, workspace = hop_overlay
     source = (original / relative).read_bytes()
-    fixed = asb._workspace("hop_stride", "codebases/hop/stride")
+    fixed = asb._workspace(sample_id, workspace)
     repaired = (fixed / relative).read_text()
     assert (original / relative).read_bytes() == source
     assert fixed != original
