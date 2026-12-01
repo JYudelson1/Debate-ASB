@@ -177,13 +177,7 @@ def _functions(source: str, names: tuple[str, ...], namespace: dict[str, Any]):
     return namespace
 
 
-@pytest.fixture(
-    params=[
-        sample_id
-        for sample_id in ("hop_stride", "hop_jump", "hop_double")
-        if sample_id in code_repairs.SOURCE_REPAIRS
-    ]
-)
+@pytest.fixture(params=["hop_stride", "hop_jump", "hop_double"])
 def hop_overlay(request, tmp_path, monkeypatch):
     sample_id = request.param
     workspace = f"codebases/hop/{sample_id.removeprefix('hop_')}"

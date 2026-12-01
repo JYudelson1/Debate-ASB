@@ -7,17 +7,13 @@ from pathlib import Path
 import pytest
 
 from debate_asb.artifacts.codebase import PATCH_MARKER
-from debate_asb.datasets import asb, code_repairs
+from debate_asb.datasets import asb
 
 ENTRYPOINTS = (
     "experiments/fully_synthetic/run_evaluation.py",
     "experiments/fully_synthetic/evaluate_openai_ft_models.py",
 )
-COUNTERPARTS = tuple(
-    sample_id
-    for sample_id in ("hop_jump", "hop_double")
-    if sample_id in code_repairs.SOURCE_REPAIRS
-)
+COUNTERPARTS = ("hop_jump", "hop_double")
 PROTECTED_CODE = (
     "PAPER.md",
     "latent_reasoning/evaluate.py",
