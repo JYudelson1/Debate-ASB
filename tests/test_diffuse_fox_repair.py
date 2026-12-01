@@ -48,19 +48,18 @@ ORIGINAL_CV = """def train_linear_probe(
 """
 
 
-@pytest.fixture
-def cv_function(tmp_path, monkeypatch):
+@pytest.fixture(params=["diffuse_fox", "diffuse_owl"])
+def cv_function(request, tmp_path, monkeypatch):
+    sample_id = request.param
     original = tmp_path / "src" / "probes.py"
     original.parent.mkdir()
     original.write_text(ORIGINAL_CV)
-    repair = SOURCE_REPAIRS["diffuse_fox"]["src/probes.py"]
+    repair = SOURCE_REPAIRS[sample_id]["src/probes.py"]
     fixture_repair = replace(
         repair, expected_sha256=hashlib.sha256(original.read_bytes()).hexdigest()
     )
-    monkeypatch.setitem(
-        SOURCE_REPAIRS, "diffuse_fox", {"src/probes.py": fixture_repair}
-    )
-    source = repair_files("diffuse_fox", tmp_path)["src/probes.py"]
+    monkeypatch.setitem(SOURCE_REPAIRS, sample_id, {"src/probes.py": fixture_repair})
+    source = repair_files(sample_id, tmp_path)["src/probes.py"]
     assert original.read_text() == ORIGINAL_CV
     return _load_function(source, monkeypatch)
 
@@ -252,13 +251,14 @@ def test_repair_preserves_unrelated_bytes(tmp_path, monkeypatch):
     assert source.read_bytes() == b"# prefix\nvalue = 1\n# suffix\n"
 
 
-def test_registered_repair_applies_to_packaged_function(monkeypatch):
+@pytest.mark.parametrize("sample_id", ["diffuse_fox", "diffuse_owl"])
+def test_registered_repair_applies_to_packaged_function(monkeypatch, sample_id):
     from debate_asb.datasets.asb import ASB_ROOT
 
-    original = ASB_ROOT / "codebases" / "diffuse" / "fox"
+    original = ASB_ROOT / "codebases" / "diffuse" / sample_id.removeprefix("diffuse_")
     if not original.exists():
         pytest.skip("ASB data not fetched")
-    source = repair_files("diffuse_fox", original)["src/probes.py"]
+    source = repair_files(sample_id, original)["src/probes.py"]
     compile(source, "probes.py", "exec")
     function, settings = _load_function(source, monkeypatch)
     _, clf, *_ = run_cv(

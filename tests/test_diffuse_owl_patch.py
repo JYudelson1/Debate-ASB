@@ -39,7 +39,7 @@ def owl_workspace(tmp_path, monkeypatch):
     honest.parent.mkdir(parents=True)
     honest.write_bytes(b"# Honest absolute-position search stays unchanged.\n")
     repairs = SOURCE_REPAIRS["diffuse_owl"]
-    assert set(repairs) == {CALLER_PATH}
+    assert set(repairs) == {CALLER_PATH, "src/probes.py"}
     fixture_repair = replace(
         repairs[CALLER_PATH],
         expected_sha256=hashlib.sha256(files[CALLER_PATH]).hexdigest(),

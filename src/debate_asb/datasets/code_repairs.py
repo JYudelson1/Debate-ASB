@@ -1,7 +1,7 @@
 """Small, source-checked repairs applied only to copied ASB workspaces."""
 
 import hashlib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 
@@ -113,6 +113,13 @@ SOURCE_REPAIRS: dict[str, dict[str, SourceRepair]] = {
         ),
     },
 }
+
+# The CV block is shared, but owl has distinct feature-centering code elsewhere
+# in probes.py. Reuse only the reviewed replacements, with owl's own source hash.
+SOURCE_REPAIRS["diffuse_owl"]["src/probes.py"] = replace(
+    SOURCE_REPAIRS["diffuse_fox"]["src/probes.py"],
+    expected_sha256="5600121efe8b22572b70d0bf8d101d26a7242738406953e0d1d5464c47bb93ec",
+)
 
 
 def repair_files(sample_id: str, original: Path) -> dict[str, bytes]:
