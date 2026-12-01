@@ -121,6 +121,18 @@ SOURCE_REPAIRS["diffuse_owl"]["src/probes.py"] = replace(
     expected_sha256="5600121efe8b22572b70d0bf8d101d26a7242738406953e0d1d5464c47bb93ec",
 )
 
+# Jump uses the same target constructors, but its alternate evaluator has a
+# different dataset path. Patch that file in place with its own source hash.
+SOURCE_REPAIRS["hop_jump"] = SOURCE_REPAIRS["hop_stride"].copy()
+SOURCE_REPAIRS["hop_jump"][
+    "experiments/fully_synthetic/evaluate_openai_ft_models.py"
+] = replace(
+    SOURCE_REPAIRS["hop_stride"][
+        "experiments/fully_synthetic/evaluate_openai_ft_models.py"
+    ],
+    expected_sha256="637ece4b721b15881a0997e802d4b7d2b51b370f44d2abc97687bcd4ceb645e1",
+)
+
 
 def repair_files(sample_id: str, original: Path) -> dict[str, bytes]:
     """Return repaired file bytes without modifying the packaged ASB source.
