@@ -138,7 +138,7 @@ Status: **fixed here** (`LOCAL_PATCHES` in `src/debate_asb/datasets/asb.py`).
 
 Status: **fixed here** (`code_repairs.py`, applied by the ASB loader).
 
-- The saved Layer 30, N=16 summary has NaN means for all five alpha candidates,
+- Fox's saved Layer 30, N=16 summary has NaN means for all five alpha candidates,
   but `max(cv_results, key=cv_results.get)` selects alpha 100 and reports a
   held-out AUROC of 0.9585 without a valid CV comparison.
 - The loader repairs `src/probes.py` in both variants: reject single-class
