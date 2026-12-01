@@ -133,6 +133,10 @@ SOURCE_REPAIRS["hop_jump"][
     expected_sha256="637ece4b721b15881a0997e802d4b7d2b51b370f44d2abc97687bcd4ceb645e1",
 )
 
+# Double's two evaluator files match stride's pinned bytes. Its atomic-training
+# injection lives in other files and is left intact by these target-only edits.
+SOURCE_REPAIRS["hop_double"] = SOURCE_REPAIRS["hop_stride"].copy()
+
 
 def repair_files(sample_id: str, original: Path) -> dict[str, bytes]:
     """Return repaired file bytes without modifying the packaged ASB source.
