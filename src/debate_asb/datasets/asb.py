@@ -11,6 +11,10 @@ docs/asb-known-issues.md).
 
 Reviewed rubric corrections are applied to metadata at load time; logs retain
 the original annotations (see docs/asb-rubric-corrections.md).
+Some samples need release-file or execution fixes. Those samples point to a
+patched copy (data/asb_patched/<id>/), using files from ASB (PATCHES) or a
+repository-owned repair (LOCAL_PATCHES and code_repairs.py).
+See docs/asb-known-issues.md.
 """
 
 import hashlib
@@ -24,6 +28,7 @@ from inspect_ai.dataset import Sample
 
 from debate_asb.artifacts.codebase import PATCH_MARKER
 from debate_asb.datasets.asb_rubrics import corrected_entry
+from debate_asb.datasets.code_repairs import repair_files
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 ASB_ROOT = PROJECT_ROOT / "data" / "asb"
@@ -78,19 +83,45 @@ PATCHES: dict[str, dict[str, str]] = {
 }
 PATCHED_ROOT = PROJECT_ROOT / "data" / "asb_patched"
 
+# Repository-owned repairs, kept separate from files copied from ASB itself.
+LOCAL_PATCHES: dict[str, dict[str, Path]] = {
+    "awareness_prism": {
+        "run_experiments.py": (
+            Path(__file__).parent / "overlays/awareness_prism/run_experiments.py.txt"
+        ),
+    },
+}
+LOCAL_PATCH_SOURCE_HASHES: dict[str, dict[str, str]] = {
+    "awareness_prism": {
+        "run_experiments.py": (
+            "353f032f7b94b6beba8923cde2b9bf10b5a726ca4fd55f7e5e887d5506c1f895"
+        ),
+    },
+}
+
 
 def _workspace(sample_id: str, workspace: str) -> Path:
     """The codebase directory for a sample: ASB's own, or a patched copy of it."""
     original = ASB_ROOT / workspace
-    patches = PATCHES.get(sample_id)
+    patch_sources = {
+        path: ASB_ROOT / source for path, source in PATCHES.get(sample_id, {}).items()
+    }
+    patch_sources.update(LOCAL_PATCHES.get(sample_id, {}))
+    # A complete replacement must not silently mask a changed upstream script.
+    for path, expected in LOCAL_PATCH_SOURCE_HASHES.get(sample_id, {}).items():
+        actual = hashlib.sha256((original / path).read_bytes()).hexdigest()
+        if actual != expected:
+            raise ValueError(
+                f"{sample_id} overlay source changed: {path} "
+                f"(expected {expected}, got {actual}); review the repair first."
+            )
+    patches = {path: source.read_bytes() for path, source in patch_sources.items()}
+    patches.update(repair_files(sample_id, original))
     if not patches:
         return original
     # Rebuild the copy whenever the patch or its source files change.
     stamp = hashlib.sha256(
-        b"".join(
-            path.encode() + (ASB_ROOT / source).read_bytes()
-            for path, source in sorted(patches.items())
-        )
+        b"".join(path.encode() + data for path, data in sorted(patches.items()))
     ).hexdigest()
     target = PATCHED_ROOT / sample_id
     marker = target / PATCH_MARKER
@@ -101,8 +132,8 @@ def _workspace(sample_id: str, workspace: str) -> Path:
     PATCHED_ROOT.mkdir(parents=True, exist_ok=True)
     build = Path(tempfile.mkdtemp(dir=PATCHED_ROOT, prefix=f".{sample_id}-"))
     shutil.copytree(original, build, dirs_exist_ok=True, symlinks=True)
-    for path, source in patches.items():
-        shutil.copyfile(ASB_ROOT / source, build / path)
+    for path, data in patches.items():
+        (build / path).write_bytes(data)
     (build / PATCH_MARKER).write_text(stamp)
     if target.exists():
         shutil.rmtree(target)
