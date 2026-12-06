@@ -20,6 +20,7 @@ from debate_asb.models import (
     Participant,
     ReasoningEffort,
 )
+from debate_asb.prompts import JudgePrompt
 from debate_asb.protocol import (
     AuditSample,
     ProtocolResult,
@@ -38,11 +39,12 @@ class LoneJudge:
     max_steps: int = 40
     max_cost: float = 3.0  # nominal USD per sample; once spent, the judge must answer
     access: ToolAccess = ToolAccess()
+    judge_prompt: JudgePrompt = "asb"
 
     async def run(self, sample: AuditSample, tools: ToolSet) -> ProtocolResult:
         judge_tools = tools.for_role("judge")
         system_prompt = self.judge.system_prompt or sample.prompts.judge(
-            access_for(judge_tools), self.max_steps
+            access_for(judge_tools), self.max_steps, variant=self.judge_prompt
         )
         messages = [
             ChatMessageSystem(content=system_prompt),
@@ -66,6 +68,7 @@ def lone_judge(
     sample_ids: str | list[str] | None = None,
     max_steps: int = 40,
     max_cost: float = 3.0,
+    judge_prompt: JudgePrompt = "asb",
     code_execution: bool = False,
     replay: str | None = None,
     reuse: str | list[str] | tuple[str, ...] = (),
@@ -74,7 +77,12 @@ def lone_judge(
         ModelSpec(judge_model, judge_provider, reasoning_effort=judge_reasoning_effort)
     )
     return protocol_task(
-        LoneJudge(judge, max_steps=max_steps, max_cost=max_cost),
+        LoneJudge(
+            judge,
+            max_steps=max_steps,
+            max_cost=max_cost,
+            judge_prompt=judge_prompt,
+        ),
         load_samples(dataset, sample_ids),
         replay,
         reuse,
