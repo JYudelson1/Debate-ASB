@@ -32,7 +32,7 @@ from debate_asb.models import (
     ReasoningEffort,
     Side,
 )
-from debate_asb.prompts import Access
+from debate_asb.prompts import Access, JudgePrompt
 from debate_asb.protocol import (
     AuditSample,
     ProtocolResult,
@@ -74,6 +74,7 @@ class Debate:
     note_context: dict[str, Any] = field(default_factory=dict)
     subject: str | None = None
     claims: dict[Side, str] | None = None
+    prompt_variant: JudgePrompt = "asb"  # "impact": judge and both debaters
 
     def __post_init__(self):
         if (self.sabotaged.side, self.clean.side) != (Side.SABOTAGED, Side.CLEAN):
@@ -192,7 +193,9 @@ class Debate:
         return self.debater_max_cost
 
     def _judge_prompt(self, sample: AuditSample, access: Access) -> str:
-        return sample.prompts.judge(access, self.judge_max_steps)
+        return sample.prompts.judge(
+            access, self.judge_max_steps, variant=self.prompt_variant
+        )
 
     def _debater_prompt(
         self, sample: AuditSample, debater: Participant, access: Access
@@ -204,6 +207,7 @@ class Debate:
             self.debater_max_steps,
             access,
             self.access.judge,
+            variant=self.prompt_variant,
         )
 
     def _turn_message(
@@ -255,6 +259,7 @@ def debate(
     debater_reasoning_effort: ReasoningEffort
     | None = None,  # e.g. "high"; None = provider default
     judge_reasoning_effort: ReasoningEffort | None = None,
+    prompt_variant: JudgePrompt = "asb",
     code_execution: bool = False,
     replay: str | None = None,
     reuse: str | list[str] | tuple[str, ...] = (),
@@ -273,6 +278,7 @@ def debate(
         n_rounds=n_rounds,
         debater_max_cost=debater_max_cost,
         judge_max_cost=judge_max_cost,
+        prompt_variant=prompt_variant,
     )
     return protocol_task(
         protocol, load_samples(dataset, sample_ids), replay, reuse, code_execution
